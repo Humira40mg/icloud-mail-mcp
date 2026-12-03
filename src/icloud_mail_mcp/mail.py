@@ -39,7 +39,7 @@ class Config:
     email: str
     password: str
     display_name: str | None = None
-    save_to_sent: bool = False
+    save_to_sent: bool = True
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -55,8 +55,10 @@ class Config:
             email=addr,
             password=pwd,
             display_name=os.environ.get("ICLOUD_DISPLAY_NAME", "").strip() or None,
-            save_to_sent=os.environ.get("ICLOUD_SAVE_TO_SENT", "false").strip().lower()
-            in ("1", "true", "yes", "oui"),
+            # iCloud n'enregistre pas les mails envoyés en SMTP dans « Sent Messages » :
+            # on y copie chaque envoi, sauf si ICLOUD_SAVE_TO_SENT vaut false.
+            save_to_sent=os.environ.get("ICLOUD_SAVE_TO_SENT", "true").strip().lower()
+            not in ("0", "false", "no", "non"),
         )
 
     @property
@@ -402,7 +404,11 @@ class ICloudMail:
             msg.add_attachment(path.read_bytes(), maintype=maintype, subtype=subtype, filename=path.name)
         return msg, to_list + cc_list + bcc_list
 
-    def send(self, msg: EmailMessage, recipients: list[str]) -> None:
+    def send(self, msg: EmailMessage, recipients: list[str]) -> str | None:
+        """Envoie le mail puis en copie un exemplaire dans « Sent Messages ».
+
+        Renvoie un avertissement si l'envoi a réussi mais pas la copie, sinon None.
+        """
         context = ssl.create_default_context()
         with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=TIMEOUT) as smtp:
             smtp.ehlo()
@@ -416,9 +422,13 @@ class ICloudMail:
                     f"Détail : {exc}"
                 ) from exc
             smtp.send_message(msg, from_addr=self.config.email, to_addrs=recipients)
-        if self.config.save_to_sent:
-            with contextlib.suppress(Exception):
-                self.append(SENT_FOLDER, msg)
+        if not self.config.save_to_sent:
+            return None
+        try:
+            self.append(SENT_FOLDER, msg)
+        except Exception as exc:  # l'envoi a déjà réussi : on ne fait pas échouer l'outil
+            return f"Mail envoyé, mais copie dans {SENT_FOLDER!r} impossible : {exc}"
+        return None
 
     def reply_context(self, uid: str, mailbox: str, reply_all: bool) -> dict:
         """Calcule destinataires, sujet et en-têtes de fil pour une réponse."""

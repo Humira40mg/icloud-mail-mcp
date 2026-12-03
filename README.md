@@ -56,7 +56,7 @@ With [uv](https://docs.astral.sh/uv/) you can instead run `uv tool install .` an
 | `ICLOUD_EMAIL` | yes | Your iCloud email address |
 | `ICLOUD_APP_PASSWORD` | yes | The app-specific password |
 | `ICLOUD_DISPLAY_NAME` | no | Name shown in the "From" field |
-| `ICLOUD_SAVE_TO_SENT` | no | `true` to copy each sent email into "Sent Messages" (only enable this if your sent emails don't already show up there, otherwise you'll get duplicates) |
+| `ICLOUD_SAVE_TO_SENT` | no | Defaults to `true`: iCloud does not store emails sent over SMTP, so the server copies each sent email into "Sent Messages". Set it to `false` if you ever get duplicates |
 | `ICLOUD_SIGNATURE_FILE` | no | Location of the signature file |
 
 Never commit these values: `.env` is ignored by `.gitignore`, and `.env.example` is a template.

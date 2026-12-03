@@ -181,8 +181,9 @@ def send_email(
     if include_signature:
         body = sig.append_signature(body, is_html=html)
     msg, recipients = c.build_message(to, subject, body, cc, bcc, html, attachments)
-    c.send(msg, recipients)
-    return f"Mail envoyé à {', '.join(recipients)} (sujet : {subject!r})."
+    warning = c.send(msg, recipients)
+    result = f"Mail envoyé à {', '.join(recipients)} (sujet : {subject!r})."
+    return f"{result} {warning}" if warning else result
 
 
 @tool(annotations=SENDS)
@@ -217,10 +218,11 @@ def reply_email(
         ctx["to"], ctx["subject"], body, ctx["cc"], None, False, attachments,
         in_reply_to=ctx["in_reply_to"], references=ctx["references"],
     )
-    c.send(msg, recipients)
+    warning = c.send(msg, recipients)
     with contextlib.suppress(Exception):
         c.set_flags(uid, mailbox, read=True)
-    return f"Réponse envoyée à {', '.join(recipients)} (sujet : {ctx['subject']!r})."
+    result = f"Réponse envoyée à {', '.join(recipients)} (sujet : {ctx['subject']!r})."
+    return f"{result} {warning}" if warning else result
 
 
 @tool()
