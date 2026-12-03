@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "icloud-mail-mcp"
 version = "0.1.0"
-description = "Serveur MCP pour lire, écrire et envoyer des mails iCloud (IMAP/SMTP), avec signature automatique."
+description = "MCP server to read, write and send iCloud Mail (IMAP/SMTP), with an automatic signature."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["mcp>=2.3,<3"]

@@ -1,121 +1,122 @@
-# MCP iCloud Mail
+# iCloud Mail MCP
 
-Serveur MCP qui permet à Claude de **lire, rechercher, écrire et envoyer** des mails depuis votre adresse iCloud (`@icloud.com`, `@me.com`, `@mac.com` ou domaine personnalisé iCloud+), avec une **signature enregistrée ajoutée automatiquement** à la fin de chaque mail envoyé.
+An MCP server that lets Claude **read, search, write and send** email from your iCloud address (`@icloud.com`, `@me.com`, `@mac.com` or an iCloud+ custom domain), with a **saved signature appended automatically** to every email you send.
 
-- Lecture via IMAP : `imap.mail.me.com:993` (SSL)
-- Envoi via SMTP : `smtp.mail.me.com:587` (STARTTLS)
-- Authentification par **mot de passe spécifique à l'app** Apple (jamais votre mot de passe Apple principal)
+- Reading over IMAP: `imap.mail.me.com:993` (SSL)
+- Sending over SMTP: `smtp.mail.me.com:587` (STARTTLS)
+- Authentication with an Apple **app-specific password** (never your main Apple Account password)
 
-## Outils disponibles
+## Available tools
 
-| Outil | Rôle |
+| Tool | What it does |
 |---|---|
-| `list_mailboxes` | Liste les dossiers avec le nombre de mails et de non lus |
-| `list_emails` | Derniers mails d'un dossier (option : non lus seulement) |
-| `search_emails` | Recherche par texte, expéditeur, destinataire, sujet, dates |
-| `read_email` | Lit un mail complet (corps + liste des pièces jointes) |
-| `download_attachment` | Enregistre une pièce jointe sur le disque |
-| `mark_email` | Lu / non lu, drapeau |
-| `move_email` / `delete_email` | Déplace un mail, ou le met à la corbeille |
-| `send_email` | Envoie un mail (texte ou HTML, CC, CCI, pièces jointes) |
-| `reply_email` | Répond (ou répond à tous) dans le même fil, en citant l'original |
-| `save_draft` | Enregistre un brouillon dans le dossier Drafts d'iCloud |
-| `set_signature` / `get_signature` / `delete_signature` | Gère la signature |
+| `list_mailboxes` | Lists folders with message and unread counts |
+| `list_emails` | Latest emails in a folder (optionally unread only) |
+| `search_emails` | Search by text, sender, recipient, subject, dates |
+| `read_email` | Reads a full email (body + list of attachments) |
+| `download_attachment` | Saves an attachment to disk |
+| `mark_email` | Read / unread, flagged / unflagged |
+| `move_email` / `delete_email` | Moves an email, or moves it to the trash |
+| `send_email` | Sends an email (plain text or HTML, CC, BCC, attachments) |
+| `reply_email` | Replies (or replies all) in the same thread, quoting the original |
+| `save_draft` | Saves a draft to the iCloud Drafts folder |
+| `set_signature` / `get_signature` / `delete_signature` | Manage your signature |
 
-### La signature
+### Signature
 
-Dites simplement à Claude : *« Enregistre ma signature : Cordialement, Jo – 06 12 34 56 78 »*. Elle est stockée localement dans `~/.config/icloud-mail-mcp/signature.txt` (modifiable avec `ICLOUD_SIGNATURE_FILE`) et ajoutée automatiquement à la fin de chaque mail envoyé avec `send_email`, `reply_email` et `save_draft`. Pour un mail sans signature, demandez-le : l'outil a l'option `include_signature=false`. Pour une réponse, la signature se place sous votre texte et au-dessus du message cité.
+Just tell Claude: *"Save my signature: Best regards, Jo – +33 6 12 34 56 78"*. It is stored locally in `~/.config/icloud-mail-mcp/signature.txt` (override with `ICLOUD_SIGNATURE_FILE`) and appended automatically to every email sent with `send_email`, `reply_email` and `save_draft`. To send one email without it, ask for that: the tools take `include_signature=false`. In replies, the signature goes below your text and above the quoted message.
 
-## 1. Créer un mot de passe spécifique à l'app
+## 1. Create an app-specific password
 
-1. Allez sur <https://account.apple.com> et connectez-vous (l'identification à deux facteurs doit être activée).
-2. **Connexion et sécurité** → **Mots de passe pour app** → **Générer un mot de passe**.
-3. Donnez-lui un nom (ex. « Claude MCP ») et copiez le mot de passe `xxxx-xxxx-xxxx-xxxx`.
+1. Go to <https://account.apple.com> and sign in (two-factor authentication must be on).
+2. **Sign-In and Security** → **App-Specific Passwords** → **Generate an app-specific password**.
+3. Give it a name (e.g. "Claude MCP") and copy the `xxxx-xxxx-xxxx-xxxx` password.
 
-Vous pourrez le révoquer à tout moment depuis la même page.
+You can revoke it at any time from the same page.
 
-## 2. Installer
+## 2. Install
 
-Python 3.10 ou plus est requis.
+Requires Python 3.10 or later.
 
 ```bash
-cd mcp-icloud-mail
+git clone https://github.com/Humira40mg/icloud-mail-mcp.git
+cd icloud-mail-mcp
 python3 -m venv .venv
 .venv/bin/pip install .
 ```
 
-Le serveur s'installe dans `.venv/bin/icloud-mail-mcp` (sous Windows : `.venv\Scripts\icloud-mail-mcp.exe`). Notez le **chemin absolu** de ce fichier, par exemple `/Users/jo/mcp-icloud-mail/.venv/bin/icloud-mail-mcp`.
+The server is installed at `.venv/bin/icloud-mail-mcp` (on Windows: `.venv\Scripts\icloud-mail-mcp.exe`). Note the **absolute path** to this file, for example `/Users/jo/icloud-mail-mcp/.venv/bin/icloud-mail-mcp`.
 
-Avec [uv](https://docs.astral.sh/uv/), vous pouvez aussi faire `uv tool install .` puis utiliser la commande `icloud-mail-mcp`.
+With [uv](https://docs.astral.sh/uv/) you can instead run `uv tool install .` and use the `icloud-mail-mcp` command.
 
-## 3. Variables d'environnement
+## 3. Environment variables
 
-| Variable | Obligatoire | Description |
+| Variable | Required | Description |
 |---|---|---|
-| `ICLOUD_EMAIL` | oui | Votre adresse iCloud |
-| `ICLOUD_APP_PASSWORD` | oui | Le mot de passe spécifique à l'app |
-| `ICLOUD_DISPLAY_NAME` | non | Nom affiché dans le champ « De » |
-| `ICLOUD_SAVE_TO_SENT` | non | `true` pour copier chaque mail envoyé dans « Sent Messages » (à activer seulement si vos envois n'y apparaissent pas déjà, sinon vous aurez des doublons) |
-| `ICLOUD_SIGNATURE_FILE` | non | Emplacement du fichier de signature |
+| `ICLOUD_EMAIL` | yes | Your iCloud email address |
+| `ICLOUD_APP_PASSWORD` | yes | The app-specific password |
+| `ICLOUD_DISPLAY_NAME` | no | Name shown in the "From" field |
+| `ICLOUD_SAVE_TO_SENT` | no | `true` to copy each sent email into "Sent Messages" (only enable this if your sent emails don't already show up there, otherwise you'll get duplicates) |
+| `ICLOUD_SIGNATURE_FILE` | no | Location of the signature file |
 
-Ne mettez jamais ces valeurs dans un dépôt Git : le fichier `.env` est ignoré par `.gitignore`, et `.env.example` sert de modèle.
+Never commit these values: `.env` is ignored by `.gitignore`, and `.env.example` is a template.
 
-## 4. Configurer Claude Desktop
+## 4. Configure Claude Desktop
 
-Ouvrez **Réglages → Développeur → Modifier la config**, ce qui ouvre `claude_desktop_config.json` :
+Open **Settings → Developer → Edit Config**, which opens `claude_desktop_config.json`:
 
-- macOS : `~/Library/Application Support/Claude/claude_desktop_config.json`
-- Windows : `%APPDATA%\Claude\claude_desktop_config.json`
+- macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
+- Windows: `%APPDATA%\Claude\claude_desktop_config.json`
 
-Ajoutez :
+Add:
 
 ```json
 {
   "mcpServers": {
     "icloud-mail": {
-      "command": "/Users/jo/mcp-icloud-mail/.venv/bin/icloud-mail-mcp",
+      "command": "/Users/jo/icloud-mail-mcp/.venv/bin/icloud-mail-mcp",
       "env": {
-        "ICLOUD_EMAIL": "prenom.nom@icloud.com",
+        "ICLOUD_EMAIL": "first.last@icloud.com",
         "ICLOUD_APP_PASSWORD": "xxxx-xxxx-xxxx-xxxx",
-        "ICLOUD_DISPLAY_NAME": "Prénom Nom"
+        "ICLOUD_DISPLAY_NAME": "First Last"
       }
     }
   }
 }
 ```
 
-Redémarrez Claude Desktop. Les outils apparaissent dans le menu des connecteurs.
+Restart Claude Desktop. The tools show up in the connectors menu.
 
-## 5. Configurer Claude Code
+## 5. Configure Claude Code
 
 ```bash
 claude mcp add icloud-mail --scope user \
-  -e ICLOUD_EMAIL=prenom.nom@icloud.com \
+  -e ICLOUD_EMAIL=first.last@icloud.com \
   -e ICLOUD_APP_PASSWORD=xxxx-xxxx-xxxx-xxxx \
-  -e ICLOUD_DISPLAY_NAME="Prénom Nom" \
-  -- /Users/jo/mcp-icloud-mail/.venv/bin/icloud-mail-mcp
+  -e ICLOUD_DISPLAY_NAME="First Last" \
+  -- /Users/jo/icloud-mail-mcp/.venv/bin/icloud-mail-mcp
 ```
 
-Vérifiez avec `claude mcp list`, ou `/mcp` dans une session.
+Check with `claude mcp list`, or `/mcp` inside a session.
 
-## Exemples de demandes
+## Example prompts
 
-- « Montre-moi mes 10 derniers mails non lus. »
-- « Cherche les mails de la banque depuis le 1er novembre. »
-- « Lis le mail de Paul et propose une réponse. »
-- « Envoie à marie@exemple.fr un mail pour décaler la réunion à jeudi. »
-- « Enregistre ma signature : Bien à vous, Jo. »
+- "Show me my 10 latest unread emails."
+- "Find emails from the bank since November 1st."
+- "Read Paul's email and draft a reply."
+- "Email marie@example.com to move the meeting to Thursday."
+- "Save my signature: Kind regards, Jo."
 
-Claude est invité à vous montrer le brouillon avant tout envoi.
+Claude is instructed to show you the draft before sending anything.
 
-## Limites connues
+## Known limitations
 
-- La recherche (`search_emails`) n'accepte que des termes sans accents (limite de la recherche IMAP d'iCloud avec la bibliothèque standard Python). Cherchez « reunion » plutôt que « réunion ».
-- Les dossiers iCloud s'appellent `INBOX`, `Sent Messages`, `Drafts`, `Deleted Messages`, `Junk` et `Archive`. `list_mailboxes` donne la liste exacte.
-- Le mot de passe est stocké en clair dans le fichier de configuration de Claude, sur votre ordinateur. Révoquez-le sur account.apple.com si besoin.
+- `search_emails` only accepts ASCII search terms (a limitation of iCloud IMAP search with Python's standard library). Search for "reunion" rather than "réunion".
+- iCloud folders are named `INBOX`, `Sent Messages`, `Drafts`, `Deleted Messages`, `Junk` and `Archive`. `list_mailboxes` gives the exact list.
+- The password is stored in plain text in Claude's config file on your computer. Revoke it on account.apple.com if needed.
 
-## Dépannage
+## Troubleshooting
 
-- **« Connexion IMAP/SMTP refusée »** : vous utilisez probablement votre mot de passe Apple au lieu d'un mot de passe spécifique à l'app, ou l'adresse est incorrecte.
-- **Le serveur n'apparaît pas** : vérifiez que le chemin dans `command` est absolu et existe, puis consultez les logs (Claude Desktop : `~/Library/Logs/Claude/mcp-server-icloud-mail.log`).
-- **Test manuel** : `npx @modelcontextprotocol/inspector /chemin/vers/.venv/bin/icloud-mail-mcp`
+- **"IMAP/SMTP login refused"**: you are probably using your Apple Account password instead of an app-specific password, or the address is wrong.
+- **The server doesn't show up**: make sure the `command` path is absolute and exists, then check the logs (Claude Desktop on macOS: `~/Library/Logs/Claude/mcp-server-icloud-mail.log`).
+- **Manual test**: `npx @modelcontextprotocol/inspector /path/to/.venv/bin/icloud-mail-mcp`
